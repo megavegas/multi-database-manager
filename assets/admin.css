@@ -1,0 +1,18 @@
+.hamta-db { max-width: 980px; }
+.hamta-db-lead { color: #3c434a; }
+.hamta-db-tabs { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+.hamta-db-tabs a { padding: 8px 14px; background: #fff; border: 1px solid #dcdcde; border-radius: 8px; text-decoration: none; color: #1d2327; }
+.hamta-db-tabs a.is-active { background: #1d2327; color: #fff; border-color: #1d2327; }
+.hamta-db-card { background: #fff; border: 1px solid #dcdcde; border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+.hamta-db-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 12px 0 18px; }
+.hamta-db-grid label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.hamta-db-grid input, .hamta-db-grid select, .hamta-db-ss input { width: 100%; min-height: 36px; }
+.hamta-db-check { display: block; margin: 8px 0; }
+.hamta-db-status { margin: 0; padding: 0 18px; }
+.hamta-db-ss { position: relative; }
+.hamta-db-ss-list { position: absolute; z-index: 20; right: 0; left: 0; background: #fff; border: 1px solid #c3c4c7; max-height: 220px; overflow: auto; display: none; }
+.hamta-db-ss.is-open .hamta-db-ss-list { display: block; }
+.hamta-db-ss-list button { display: block; width: 100%; text-align: right; border: 0; background: #fff; padding: 8px 10px; cursor: pointer; }
+.hamta-db-ss-list button:hover { background: #f0f0f1; }
+.hamta-db-migrate-out, .hamta-db-test-out { background: #f6f7f7; padding: 10px; border-radius: 8px; }
+@media (max-width: 782px) { .hamta-db-grid { grid-template-columns: 1fr; } }
