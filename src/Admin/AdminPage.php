@@ -62,8 +62,8 @@ final class AdminPage
         }
         $url = plugin_dir_url(dirname(__DIR__, 2) . '/multi-database-manager.php');
         I18n::boot();
-        wp_enqueue_style('hamta-db-engine', $url . 'assets/admin.css', array(), '2.2.0');
-        wp_enqueue_script('hamta-db-engine', $url . 'assets/admin.js', array(), '2.2.0', true);
+        wp_enqueue_style('hamta-db-engine', $url . 'assets/admin.css', array(), '2.2.1');
+        wp_enqueue_script('hamta-db-engine', $url . 'assets/admin.js', array(), '2.2.1', true);
         wp_localize_script(
             'hamta-db-engine',
             'HamtaDbEngineAdmin',
