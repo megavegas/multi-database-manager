@@ -97,5 +97,17 @@ if ($mysql->connect()) {
     echo "SKIP  mysql local root connect\n";
 }
 
+$fa = include $root . '/src/lang/fa.php';
+$en = include $root . '/src/lang/en.php';
+$ar = include $root . '/src/lang/ar.php';
+hamta_assert(is_array($fa) && isset($fa['strings'], $fa['help']), 'fa pack loads');
+$faKeys = array_keys($fa['strings']); sort($faKeys);
+$enKeys = array_keys($en['strings']); sort($enKeys);
+$arKeys = array_keys($ar['strings']); sort($arKeys);
+hamta_assert($faKeys === $enKeys, 'en keys match fa');
+hamta_assert($faKeys === $arKeys, 'ar keys match fa');
+hamta_assert(count($fa['help']) === count($en['help']) && count($fa['help']) === count($ar['help']), 'help sections match');
+hamta_assert(count($fa['help']) >= 8, 'help has operator sections');
+
 echo "\n{$pass} passed, {$fail} failed\n";
 exit($fail ? 1 : 0);

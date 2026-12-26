@@ -62,6 +62,7 @@ final class ConfigStore
                 'baseline' => array(),
                 'last'     => null,
             ),
+            'ui_lang' => '',
         );
     }
 

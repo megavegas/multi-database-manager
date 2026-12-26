@@ -10,28 +10,30 @@ namespace HamtaDbEngine\Verify;
 use HamtaDbEngine\ConfigStore;
 use HamtaDbEngine\DomainMap;
 use HamtaDbEngine\Engine;
+use HamtaDbEngine\I18n;
 use HamtaDbEngine\Migrate\Migrator;
 
 final class HealthCheck
 {
     public static function run()
     {
+        I18n::boot();
         $steps = array();
         $cfg   = ConfigStore::load();
 
         $steps[] = self::stepEngine($cfg);
         $steps[] = self::stepSiteReads();
         $steps[] = self::stepUsers();
-        $steps[] = self::stepHttp(home_url('/'), 'صفحه اصلی سایت باز می‌شود');
-        $steps[] = self::stepHttp(wp_login_url(), 'صفحه ورود باز می‌شود');
-        $steps[] = self::stepHttp(admin_url('/'), 'پیشخوان مدیریت پاسخ می‌دهد');
+        $steps[] = self::stepHttp(home_url('/'), I18n::t('st_home'));
+        $steps[] = self::stepHttp(wp_login_url(), I18n::t('st_login'));
+        $steps[] = self::stepHttp(admin_url('/'), I18n::t('st_admin'));
 
         if (class_exists('WooCommerce')) {
             $steps[] = self::stepWooProducts();
             $steps[] = self::stepWooOrders();
             $steps[] = self::stepWooSession();
         } else {
-            $steps[] = self::item('woo_skip', true, 'ووکامرس روی این سایت نصب نیست', 'بررسی فروشگاه لازم نبود.');
+            $steps[] = self::item('woo_skip', true, I18n::t('st_woo_skip_t'), I18n::t('st_woo_skip_d'));
         }
 
         if (!empty($cfg['domains']['commerce']['database'])) {
@@ -59,15 +61,15 @@ final class HealthCheck
 
         $ok = count($failed) === 0;
         if ($ok && $needManual) {
-            $summary = 'خواندن اطلاعات سایت انجام شد. بعضی صفحه‌ها را سرور نتوانست از داخل خودش باز کند. صفحه اصلی، ورود و پیشخوان را خودتان در مرورگر باز کنید. دیتابیس قبلی را هنوز پاک نکنید.';
+            $summary = I18n::t('ok_manual');
         } elseif ($ok) {
-            $summary = 'کارهای اصلی سایت انجام شد. می‌توانید کار را تمام‌شده بدانید. دیتابیس قبلی را هنوز پاک نکنید.';
+            $summary = I18n::t('ok_summary');
         } else {
-            $summary = 'بعضی کارها انجام نشد. دکمهٔ برگشت به حالت قبل را بزنید و دیتابیس قبلی را نگه دارید.';
+            $summary = I18n::t('bad_summary');
         }
         $result = array(
             'ok'      => $ok,
-            'title'   => $ok ? 'سایت درست کار می‌کند' : 'سایت هنوز آماده نیست',
+            'title'   => $ok ? I18n::t('ok_title') : I18n::t('bad_title'),
             'summary' => $summary,
             'failed'  => $failed,
             'steps'   => $steps,
@@ -107,6 +109,7 @@ final class HealthCheck
 
     public static function rollback()
     {
+        I18n::boot();
         $cfg = ConfigStore::load();
         $cfg['enabled'] = false;
         if (isset($cfg['domains']['commerce'])) {
@@ -115,8 +118,8 @@ final class HealthCheck
         $cfg['split']['woocommerce'] = false;
         $out = array(
             'ok' => true,
-            'title' => 'سایت به حالت قبل برگشت',
-            'summary' => 'جداسازی و موتور جدید خاموش شد. وردپرس دوباره از دیتابیس قبلی استفاده می‌کند. داده‌های کپی‌شده پاک نشدند.',
+            'title' => I18n::t('rb_title'),
+            'summary' => I18n::t('rb_summary'),
             'failed' => array(),
             'steps' => array(),
             'checked_at' => gmdate('c'),
@@ -150,7 +153,7 @@ final class HealthCheck
     private static function stepEngine(array $cfg)
     {
         if (empty($cfg['enabled'])) {
-            return self::item('engine', true, 'موتور جدید خاموش است', 'سایت روی دیتابیس همیشگی وردپرس کار می‌کند.');
+            return self::item('engine', true, I18n::t('st_engine_off_t'), I18n::t('st_engine_off_d'));
         }
         try {
             $engine = Engine::instance();
@@ -158,9 +161,9 @@ final class HealthCheck
             if (!empty($cfg['domains']['commerce']['enabled'])) {
                 $ok = $ok && $engine->driver(DomainMap::COMMERCE)->ping();
             }
-            return self::item('engine', $ok, 'اتصال دیتابیس برقرار است', $ok ? 'سامانه به دیتابیس وصل شد.' : 'اتصال دیتابیس برقرار نشد.');
+            return self::item('engine', $ok, I18n::t('st_engine_on_t'), $ok ? I18n::t('st_engine_ok') : I18n::t('st_engine_bad'));
         } catch (\Exception $e) {
-            return self::item('engine', false, 'اتصال دیتابیس برقرار است', 'اتصال برقرار نشد.');
+            return self::item('engine', false, I18n::t('st_engine_on_t'), I18n::t('st_engine_bad'));
         }
     }
 
@@ -170,16 +173,16 @@ final class HealthCheck
         $posts = get_posts(array('numberposts' => 1, 'post_status' => 'any'));
         $ok = ($name !== '' && $name !== false);
         $detail = $ok
-            ? ('نام سایت خوانده شد: ' . $name . (empty($posts) ? '' : ' — یک نوشته هم خوانده شد.'))
-            : 'نام سایت از دیتابیس خوانده نشد.';
-        return self::item('reads', $ok, 'سایت اطلاعات خودش را می‌خواند', $detail);
+            ? (I18n::t('st_reads_ok', array('name' => $name)) . (empty($posts) ? '' : I18n::t('st_reads_post')))
+            : I18n::t('st_reads_bad');
+        return self::item('reads', $ok, I18n::t('st_reads_t'), $detail);
     }
 
     private static function stepUsers()
     {
         $users = get_users(array('number' => 1, 'fields' => 'ID'));
         $ok = !empty($users);
-        return self::item('users', $ok, 'ورود کاربران ممکن است', $ok ? 'حداقل یک کاربر در سامانه هست.' : 'هیچ کاربری خوانده نشد.');
+        return self::item('users', $ok, I18n::t('st_users_t'), $ok ? I18n::t('st_users_ok') : I18n::t('st_users_bad'));
     }
 
     private static function stepHttp($url, $title)
@@ -190,33 +193,33 @@ final class HealthCheck
                 'http_' . md5($url),
                 false,
                 $title,
-                'سرور نتوانست این صفحه را از داخل خودش باز کند. خودتان در مرورگر باز کنید.',
+                I18n::t('st_http_skip'),
                 true
             );
         }
         $code = (int) wp_remote_retrieve_response_code($res);
         $ok = ($code >= 200 && $code < 400);
-        return self::item('http_' . md5($url), $ok, $title, $ok ? 'صفحه باز شد.' : ('صفحه با وضعیت ' . $code . ' برگشت.'));
+        return self::item('http_' . md5($url), $ok, $title, $ok ? I18n::t('st_http_ok') : I18n::t('st_http_bad', array('code' => $code)));
     }
 
     private static function stepWooProducts()
     {
         if (!function_exists('wc_get_products')) {
-            return self::item('woo_products', false, 'محصولات فروشگاه خوانده می‌شوند', 'ووکامرس کامل بارگذاری نشد.');
+            return self::item('woo_products', false, I18n::t('st_prod_t'), I18n::t('st_prod_off'));
         }
         $products = wc_get_products(array('limit' => 1, 'status' => 'publish', 'return' => 'ids'));
         $ok = is_array($products);
-        return self::item('woo_products', $ok, 'محصولات فروشگاه خوانده می‌شوند', $ok ? 'فهرست محصول پاسخ داد.' : 'خواندن محصول شکست خورد.');
+        return self::item('woo_products', $ok, I18n::t('st_prod_t'), $ok ? I18n::t('st_prod_ok') : I18n::t('st_prod_bad'));
     }
 
     private static function stepWooOrders()
     {
         if (!function_exists('wc_get_orders')) {
-            return self::item('woo_orders', false, 'سفارش‌ها خوانده می‌شوند', 'ووکامرس کامل بارگذاری نشد.');
+            return self::item('woo_orders', false, I18n::t('st_ord_t'), I18n::t('st_ord_off'));
         }
         $orders = wc_get_orders(array('limit' => 1, 'return' => 'ids'));
         $ok = is_array($orders);
-        return self::item('woo_orders', $ok, 'سفارش‌ها خوانده می‌شوند', $ok ? 'فهرست سفارش پاسخ داد.' : 'خواندن سفارش شکست خورد.');
+        return self::item('woo_orders', $ok, I18n::t('st_ord_t'), $ok ? I18n::t('st_ord_ok') : I18n::t('st_ord_bad'));
     }
 
     private static function stepWooSession()
@@ -225,7 +228,7 @@ final class HealthCheck
         $table = $wpdb->prefix . 'woocommerce_sessions';
         $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table));
         if ($found !== $table) {
-            return self::item('woo_session', true, 'سبد خرید قابل استفاده است', 'جدول نشست فروشگاه هنوز ساخته نشده؛ این مورد رد شد.', true);
+            return self::item('woo_session', true, I18n::t('st_cart_skip_t'), I18n::t('st_cart_skip_d'), true);
         }
         $key = 'mdm_health_' . wp_generate_password(8, false, false);
         $okWrite = $wpdb->query($wpdb->prepare(
@@ -237,7 +240,7 @@ final class HealthCheck
         $val = $wpdb->get_var($wpdb->prepare("SELECT session_value FROM {$table} WHERE session_key = %s", $key));
         $wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE session_key = %s", $key));
         $ok = ($okWrite !== false && $val === 'ok');
-        return self::item('woo_session', $ok, 'سبد خرید می‌تواند ذخیره شود', $ok ? 'یک نشست آزمایشی نوشته و خوانده شد.' : 'ذخیره نشست فروشگاه شکست خورد.');
+        return self::item('woo_session', $ok, I18n::t('st_cart_t'), $ok ? I18n::t('st_cart_ok') : I18n::t('st_cart_bad'));
     }
 
     private static function stepCommerceTables(array $cfg)
@@ -255,9 +258,9 @@ final class HealthCheck
         }
         $ok = empty($missing);
         $detail = $ok
-            ? ('همه جدول‌های فروشگاه در مقصد هستند. تعداد: ' . count($src))
-            : ('این جدول‌ها در مقصد نیستند: ' . implode('، ', $missing));
-        return self::item('commerce_tables', $ok, 'جدول‌های فروشگاه به مقصد رسیده‌اند', $detail);
+            ? I18n::t('st_tbl_ok', array('n' => count($src)))
+            : I18n::t('st_tbl_bad', array('list' => implode(', ', $missing)));
+        return self::item('commerce_tables', $ok, I18n::t('st_tbl_t'), $detail);
     }
 
     private static function stepCommerceCounts(array $cfg)
@@ -283,9 +286,9 @@ final class HealthCheck
         }
         $ok = empty($mismatch);
         $detail = $ok
-            ? ('تعداد ردیف جدول‌های فروشگاه یکی است. جدول بررسی‌شده: ' . $checked)
-            : ('تعداد داده یکی نیست: ' . implode('، ', $mismatch));
-        return self::item('commerce_counts', $ok, 'داده‌های فروشگاه کامل منتقل شده‌اند', $detail);
+            ? I18n::t('st_cnt_ok', array('n' => $checked))
+            : I18n::t('st_cnt_bad', array('list' => implode(', ', $mismatch)));
+        return self::item('commerce_counts', $ok, I18n::t('st_cnt_t'), $detail);
     }
 
     private static function stepPrimaryCounts(array $cfg)
@@ -296,9 +299,14 @@ final class HealthCheck
         $nowUsers = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->users}");
         $ok = ($nowPosts === (int) $base['posts'] && $nowUsers === (int) $base['users']);
         $detail = $ok
-            ? 'تعداد نوشته و کاربر با قبل از انتقال یکی است.'
-            : ('قبل: نوشته ' . (int) $base['posts'] . ' کاربر ' . (int) $base['users'] . ' — الان: نوشته ' . $nowPosts . ' کاربر ' . $nowUsers);
-        return self::item('primary_counts', $ok, 'داده‌های اصلی سایت کم نشده‌اند', $detail);
+            ? I18n::t('st_pri_ok')
+            : I18n::t('st_pri_bad', array(
+                'bp' => (int) $base['posts'],
+                'bu' => (int) $base['users'],
+                'np' => $nowPosts,
+                'nu' => $nowUsers,
+            ));
+        return self::item('primary_counts', $ok, I18n::t('st_pri_t'), $detail);
     }
 
     private static function countRows($driver, $table)

@@ -3,7 +3,7 @@
  * Plugin Name: Multi Database Manager
  * Plugin URI: https://github.com/megavegas/multi-database-manager
  * Description: موتور چنددیتابیسه وردپرس با جداسازی حرفه‌ای ووکامرس و پشتیبانی از MySQL، PostgreSQL، SQLite، SQL Server و MongoDB
- * Version: 2.1.0
+ * Version: 2.2.0
  * Author: مقداد عباسی حصوری
  * License: GPL v2 or later
  * Requires at least: 6.0
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('HAMTA_DB_ENGINE_VERSION', '2.1.0');
+define('HAMTA_DB_ENGINE_VERSION', '2.2.0');
 define('HAMTA_DB_ENGINE_FILE', __FILE__);
 define('HAMTA_DB_ENGINE_DIR', plugin_dir_path(__FILE__));
 

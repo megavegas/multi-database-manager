@@ -11,6 +11,7 @@ use HamtaDbEngine\Bootstrap;
 use HamtaDbEngine\ConfigStore;
 use HamtaDbEngine\DomainMap;
 use HamtaDbEngine\Engine;
+use HamtaDbEngine\I18n;
 use HamtaDbEngine\Migrate\Migrator;
 use HamtaDbEngine\Verify\HealthCheck;
 
@@ -18,6 +19,7 @@ final class AdminPage
 {
     public static function hooks()
     {
+        add_action('admin_init', array(__CLASS__, 'maybeSaveLang'));
         add_action('admin_menu', array(__CLASS__, 'menu'));
         add_action('admin_enqueue_scripts', array(__CLASS__, 'assets'));
         add_action('admin_post_hamta_db_engine_save', array(__CLASS__, 'save'));
@@ -28,11 +30,23 @@ final class AdminPage
         add_action('wp_ajax_hamta_db_engine_baseline', array(__CLASS__, 'ajaxBaseline'));
     }
 
+    public static function maybeSaveLang()
+    {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+        if (empty($_GET['page']) || $_GET['page'] !== 'hamta-db-engine' || empty($_GET['ui_lang'])) {
+            return;
+        }
+        I18n::saveLang(sanitize_key(wp_unslash($_GET['ui_lang'])));
+    }
+
     public static function menu()
     {
+        I18n::boot();
         add_menu_page(
-            'موتور دیتابیس همتا',
-            'موتور دیتابیس',
+            I18n::t('page_title'),
+            I18n::t('menu'),
             'manage_options',
             'hamta-db-engine',
             array(__CLASS__, 'render'),
@@ -47,14 +61,16 @@ final class AdminPage
             return;
         }
         $url = plugin_dir_url(dirname(__DIR__, 2) . '/multi-database-manager.php');
-        wp_enqueue_style('hamta-db-engine', $url . 'assets/admin.css', array(), '2.1.0');
-        wp_enqueue_script('hamta-db-engine', $url . 'assets/admin.js', array(), '2.1.0', true);
+        I18n::boot();
+        wp_enqueue_style('hamta-db-engine', $url . 'assets/admin.css', array(), '2.2.0');
+        wp_enqueue_script('hamta-db-engine', $url . 'assets/admin.js', array(), '2.2.0', true);
         wp_localize_script(
             'hamta-db-engine',
             'HamtaDbEngineAdmin',
             array(
                 'ajax'  => admin_url('admin-ajax.php'),
                 'nonce' => wp_create_nonce('hamta_db_engine'),
+                'i18n'  => I18n::js(),
             )
         );
     }
@@ -63,6 +79,11 @@ final class AdminPage
     {
         if (!current_user_can('manage_options')) {
             return;
+        }
+        if (!empty($_GET['ui_lang'])) {
+            I18n::saveLang(sanitize_key(wp_unslash($_GET['ui_lang'])));
+        } else {
+            I18n::boot();
         }
         $cfg     = ConfigStore::load();
         $engines = ConfigStore::engines();
@@ -93,8 +114,9 @@ final class AdminPage
             Bootstrap::installDropinFile();
         }
 
+        I18n::boot();
         $tab = isset($_POST['tab']) ? sanitize_key(wp_unslash($_POST['tab'])) : 'check';
-        wp_safe_redirect(admin_url('admin.php?page=hamta-db-engine&tab=' . $tab . '&hamta_db_msg=' . rawurlencode('تنظیمات ذخیره شد')));
+        wp_safe_redirect(admin_url('admin.php?page=hamta-db-engine&tab=' . $tab . '&hamta_db_msg=' . rawurlencode(I18n::t('saved'))));
         exit;
     }
 
@@ -104,6 +126,7 @@ final class AdminPage
             wp_send_json_error('forbidden', 403);
         }
         check_ajax_referer('hamta_db_engine', 'nonce');
+        I18n::boot();
         $which = isset($_POST['which']) ? sanitize_key(wp_unslash($_POST['which'])) : 'primary';
         $cfg   = ConfigStore::load();
         $conn  = $which === 'commerce' ? $cfg['domains']['commerce'] : $cfg['primary'];
@@ -123,7 +146,7 @@ final class AdminPage
         if ($ok) {
             wp_send_json_success(array('info' => $driver->serverInfo(), 'tables' => count($driver->listTables())));
         }
-        wp_send_json_error(array('message' => 'اتصال برقرار نشد'));
+        wp_send_json_error(array('message' => I18n::t('conn_fail')));
     }
 
     public static function ajaxMigrate()
@@ -132,6 +155,7 @@ final class AdminPage
             wp_send_json_error('forbidden', 403);
         }
         check_ajax_referer('hamta_db_engine', 'nonce');
+        I18n::boot();
         $mode = isset($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : 'commerce';
         $dry  = !empty($_POST['dry']);
         $cfg  = ConfigStore::load();
@@ -146,7 +170,7 @@ final class AdminPage
 
         if ($mode === 'commerce') {
             if (empty($cfg['domains']['commerce']['database'])) {
-                wp_send_json_error(array('message' => 'اول مشخصات دیتابیس فروشگاه را ذخیره کنید'));
+                wp_send_json_error(array('message' => I18n::t('need_commerce_db')));
             }
             Engine::boot($cfg);
             $migrator = new Migrator(Engine::instance());
@@ -154,11 +178,11 @@ final class AdminPage
         } elseif ($mode === 'primary') {
             $target = Engine::instance()->makeDriver($cfg['primary']);
             if (!$target->connect()) {
-                wp_send_json_error(array('message' => 'اتصال مقصد برقرار نشد'));
+                wp_send_json_error(array('message' => I18n::t('need_primary_conn')));
             }
             $rows = $migrator->copyAllCoreToPrimary($target, 200, $dry);
         } else {
-            wp_send_json_error(array('message' => 'نوع کار نامعتبر است'));
+            wp_send_json_error(array('message' => I18n::t('bad_mode')));
         }
 
         $errors = array();
@@ -180,9 +204,9 @@ final class AdminPage
             'errors'  => $errors,
             'message' => empty($errors)
                 ? ($dry
-                    ? ('آزمایش انجام شد. جدول: ' . $tables . ' — ردیف قابل انتقال: ' . $copied)
-                    : ('کپی انجام شد. جدول: ' . $tables . ' — ردیف: ' . $copied . ' — حالا دکمهٔ بررسی سلامت را بزنید.'))
-                : 'کپی کامل نشد. هنوز چیزی را حذف نکنید.',
+                    ? I18n::t('dry_ok', array('tables' => $tables, 'rows' => $copied))
+                    : I18n::t('copy_ok', array('tables' => $tables, 'rows' => $copied)))
+                : I18n::t('copy_fail'),
         );
 
         if (!$dry && empty($errors)) {
@@ -198,6 +222,7 @@ final class AdminPage
             wp_send_json_error('forbidden', 403);
         }
         check_ajax_referer('hamta_db_engine', 'nonce');
+        I18n::boot();
         wp_send_json_success(HealthCheck::run());
     }
 
@@ -207,6 +232,7 @@ final class AdminPage
             wp_send_json_error('forbidden', 403);
         }
         check_ajax_referer('hamta_db_engine', 'nonce');
+        I18n::boot();
         wp_send_json_success(HealthCheck::rollback());
     }
 
@@ -216,6 +242,7 @@ final class AdminPage
             wp_send_json_error('forbidden', 403);
         }
         check_ajax_referer('hamta_db_engine', 'nonce');
+        I18n::boot();
         wp_send_json_success(HealthCheck::snapshotBaseline());
     }
 

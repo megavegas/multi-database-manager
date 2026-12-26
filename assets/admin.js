@@ -1,5 +1,10 @@
 (function () {
   var ports = { mysql: 3306, pgsql: 5432, sqlite: 0, sqlsrv: 1433, mongo: 27017 };
+  var i18n = (window.HamtaDbEngineAdmin && HamtaDbEngineAdmin.i18n) || {};
+
+  function t(key, fallback) {
+    return i18n[key] || fallback;
+  }
 
   function norm(s) {
     return String(s || "")
@@ -15,7 +20,7 @@
     wrap.className = "hamta-db-ss";
     var input = document.createElement("input");
     input.type = "search";
-    input.placeholder = "جستجو و انتخاب…";
+    input.placeholder = t("search", "Search…");
     input.value = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
     var list = document.createElement("div");
     list.className = "hamta-db-ss-list";
@@ -100,7 +105,7 @@
         password: form.querySelector('[name="' + pfx + '_password"]').value
       }).then(function (json) {
         out.hidden = false;
-        out.textContent = json.success ? "اتصال برقرار شد. می‌توانید مرحله بعد را بروید." : "اتصال برقرار نشد. مشخصات را دوباره چک کنید.";
+        out.textContent = json.success ? t("test_ok", "OK") : t("test_fail", "Failed");
       });
     });
   });
@@ -109,20 +114,20 @@
     btn.addEventListener("click", function () {
       var out = document.querySelector(".hamta-db-migrate-out");
       out.hidden = false;
-      out.textContent = "در حال انجام کار… لطفاً صبر کنید.";
+      out.textContent = t("working", "Working…");
       post({
         action: "hamta_db_engine_migrate",
         mode: btn.getAttribute("data-mode"),
         dry: btn.getAttribute("data-dry")
       }).then(function (json) {
         if (!json.success) {
-          out.textContent = (json.data && json.data.message) || "کار انجام نشد.";
+          out.textContent = (json.data && json.data.message) || t("work_fail", "Failed");
           return;
         }
         var data = json.data || {};
         var html = "<p>" + (data.message || "") + "</p>";
         if (data.errors && data.errors.length) {
-          html += "<p>خطاها:</p><ul>";
+          html += "<p>" + t("errors", "Errors:") + "</p><ul>";
           data.errors.forEach(function (err) { html += "<li>" + err + "</li>"; });
           html += "</ul>";
         }
@@ -139,10 +144,10 @@
   if (verifyBtn) {
     verifyBtn.addEventListener("click", function () {
       var box = document.querySelector(".hamta-db-verify-out");
-      box.innerHTML = "<p>در حال بررسی سایت…</p>";
+      box.innerHTML = "<p>" + t("checking", "Checking…") + "</p>";
       post({ action: "hamta_db_engine_verify" }).then(function (json) {
         if (!json.success) {
-          box.innerHTML = "<p>بررسی انجام نشد.</p>";
+          box.innerHTML = "<p>" + t("verify_fail", "Check failed") + "</p>";
           return;
         }
         renderVerify(box, json.data);
@@ -153,11 +158,11 @@
   var rollbackBtn = document.querySelector(".hamta-db-rollback");
   if (rollbackBtn) {
     rollbackBtn.addEventListener("click", function () {
-      if (!window.confirm("سایت به دیتابیس قبلی برگردد؟ داده‌های کپی‌شده پاک نمی‌شوند.")) return;
+      if (!window.confirm(t("rollback_confirm", "Go back?"))) return;
       post({ action: "hamta_db_engine_rollback" }).then(function (json) {
         var box = document.querySelector(".hamta-db-verify-out");
         var data = json.data || {};
-        box.innerHTML = '<div class="hamta-db-banner is-ok"><strong>' + (data.title || "انجام شد") + "</strong><p>" + (data.summary || "") + "</p></div>";
+        box.innerHTML = '<div class="hamta-db-banner is-ok"><strong>' + (data.title || t("done", "Done")) + "</strong><p>" + (data.summary || "") + "</p></div>";
       });
     });
   }

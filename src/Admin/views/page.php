@@ -8,19 +8,37 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+$t = static function ($key, $vars = array()) {
+    return \HamtaDbEngine\I18n::t($key, $vars);
+};
 $tabs = array(
-    'check'    => 'بررسی سلامت',
-    'woo'      => 'جداسازی فروشگاه',
-    'primary'  => 'تعویض دیتابیس',
-    'migrate'  => 'کپی داده‌ها',
+    'check'    => $t('tab_check'),
+    'woo'      => $t('tab_woo'),
+    'primary'  => $t('tab_primary'),
+    'migrate'  => $t('tab_migrate'),
+    'help'     => $t('tab_help'),
 );
 $dropin = defined('WP_CONTENT_DIR') ? WP_CONTENT_DIR . '/db.php' : '';
 $dropinOk = $dropin && is_readable($dropin) && strpos((string) file_get_contents($dropin), 'HAMTA_DB_ENGINE_DROPIN') !== false;
 $last = isset($cfg['verify']['last']) ? $cfg['verify']['last'] : null;
+$dir = \HamtaDbEngine\I18n::dir();
+$lang = \HamtaDbEngine\I18n::lang();
 ?>
-<div class="wrap hamta-db" dir="rtl">
-    <h1>موتور دیتابیس</h1>
-    <p class="hamta-db-lead">لازم نیست برنامه‌نویس باشید. کار را مرحله‌به‌مرحله انجام دهید. در پایان دکمهٔ بررسی را بزنید. اگر سبز شد، سایت درست کار می‌کند. اگر قرمز شد، برگشت به حالت قبل را بزنید.</p>
+<div class="wrap hamta-db" dir="<?php echo esc_attr($dir); ?>">
+    <h1><?php echo esc_html($t('page_title')); ?></h1>
+    <p class="hamta-db-lead"><?php echo esc_html($t('lead')); ?></p>
+
+    <form method="get" class="hamta-db-lang" action="<?php echo esc_url(admin_url('admin.php')); ?>">
+        <input type="hidden" name="page" value="hamta-db-engine">
+        <input type="hidden" name="tab" value="<?php echo esc_attr($tab); ?>">
+        <label><?php echo esc_html($t('lang_label')); ?>
+            <select class="hamta-db-select" name="ui_lang" onchange="this.form.submit()">
+                <?php foreach (\HamtaDbEngine\I18n::langs() as $id => $label) : ?>
+                    <option value="<?php echo esc_attr($id); ?>" <?php selected($lang, $id); ?>><?php echo esc_html($label); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+    </form>
 
     <?php if ($notice) : ?>
         <div class="notice notice-success"><p><?php echo esc_html($notice); ?></p></div>
@@ -34,17 +52,17 @@ $last = isset($cfg['verify']['last']) ? $cfg['verify']['last'] : null;
 
     <?php if ($tab === 'check') : ?>
         <section class="hamta-db-card">
-            <h2>آیا سایت درست کار می‌کند؟</h2>
-            <p>این دکمه صفحه اصلی، ورود، پیشخوان، خواندن نوشته و در صورت وجود ووکامرس فروشگاه را امتحان می‌کند.</p>
+            <h2><?php echo esc_html($t('check_h')); ?></h2>
+            <p><?php echo esc_html($t('check_p')); ?></p>
             <ol class="hamta-db-guide">
-                <li>خودتان صفحه اصلی سایت را در مرورگر باز کنید.</li>
-                <li>یک‌بار از سایت خارج شوید و دوباره وارد پیشخوان شوید.</li>
-                <li>اگر فروشگاه دارید، یک محصول و سبد خرید را باز کنید.</li>
-                <li>بعد همین دکمهٔ بررسی را بزنید.</li>
+                <li><?php echo esc_html($t('check_s1')); ?></li>
+                <li><?php echo esc_html($t('check_s2')); ?></li>
+                <li><?php echo esc_html($t('check_s3')); ?></li>
+                <li><?php echo esc_html($t('check_s4')); ?></li>
             </ol>
             <p>
-                <button type="button" class="button button-primary button-hero hamta-db-verify">بررسی کن سایت درست کار می‌کند</button>
-                <button type="button" class="button hamta-db-rollback">برگشت به حالت قبل</button>
+                <button type="button" class="button button-primary button-hero hamta-db-verify"><?php echo esc_html($t('btn_verify')); ?></button>
+                <button type="button" class="button hamta-db-rollback"><?php echo esc_html($t('btn_rollback')); ?></button>
             </p>
             <div class="hamta-db-verify-out">
                 <?php if (is_array($last)) : ?>
@@ -61,18 +79,18 @@ $last = isset($cfg['verify']['last']) ? $cfg['verify']['last'] : null;
                         <?php endforeach; ?>
                     </ul>
                 <?php else : ?>
-                    <p>هنوز بررسی انجام نشده است.</p>
+                    <p><?php echo esc_html($t('not_checked')); ?></p>
                 <?php endif; ?>
             </div>
         </section>
         <section class="hamta-db-card">
-            <h2>وضعیت فعلی</h2>
+            <h2><?php echo esc_html($t('status_h')); ?></h2>
             <ul class="hamta-db-status">
-                <li>موتور جدید: <?php echo !empty($cfg['enabled']) ? 'روشن' : 'خاموش'; ?></li>
-                <li>فایل اتصال ویژه: <?php echo $dropinOk ? 'نصب شده' : 'نصب نشده'; ?></li>
-                <li>جداسازی فروشگاه: <?php echo !empty($cfg['domains']['commerce']['enabled']) ? 'روشن' : 'خاموش'; ?></li>
+                <li><?php echo esc_html($t('status_engine')); ?>: <?php echo !empty($cfg['enabled']) ? esc_html($t('engine_on')) : esc_html($t('engine_off')); ?></li>
+                <li><?php echo esc_html($t('status_dropin')); ?>: <?php echo $dropinOk ? esc_html($t('dropin_on')) : esc_html($t('dropin_off')); ?></li>
+                <li><?php echo esc_html($t('status_split')); ?>: <?php echo !empty($cfg['domains']['commerce']['enabled']) ? esc_html($t('engine_on')) : esc_html($t('engine_off')); ?></li>
             </ul>
-            <p>تا وقتی بررسی سبز نشده، دیتابیس قبلی را پاک نکنید.</p>
+            <p><?php echo esc_html($t('keep_old_db')); ?></p>
         </section>
     <?php endif; ?>
 
@@ -82,30 +100,30 @@ $last = isset($cfg['verify']['last']) ? $cfg['verify']['last'] : null;
             <input type="hidden" name="action" value="hamta_db_engine_save">
             <input type="hidden" name="tab" value="<?php echo esc_attr($tab); ?>">
 
-            <label class="hamta-db-check"><input type="checkbox" name="enabled" value="1" <?php checked(!empty($cfg['enabled'])); ?>> موتور جدید روشن باشد</label>
+            <label class="hamta-db-check"><input type="checkbox" name="enabled" value="1" <?php checked(!empty($cfg['enabled'])); ?>> <?php echo esc_html($t('enabled_label')); ?></label>
 
             <?php if ($tab === 'primary') : ?>
-                <h2>تعویض دیتابیس اصلی</h2>
+                <h2><?php echo esc_html($t('primary_h')); ?></h2>
                 <ol class="hamta-db-guide">
-                    <li>مشخصات دیتابیس جدید را وارد کنید و تست اتصال را بزنید.</li>
-                    <li>در زبانه کپی داده‌ها، اول آزمایش را اجرا کنید.</li>
-                    <li>اگر آزمایش خوب بود، کپی واقعی را بزنید.</li>
-                    <li>موتور جدید را روشن کنید و ذخیره کنید.</li>
-                    <li>بررسی سلامت را بزنید. اگر قرمز شد، برگشت به حالت قبل را بزنید.</li>
+                    <li><?php echo esc_html($t('primary_s1')); ?></li>
+                    <li><?php echo esc_html($t('primary_s2')); ?></li>
+                    <li><?php echo esc_html($t('primary_s3')); ?></li>
+                    <li><?php echo esc_html($t('primary_s4')); ?></li>
+                    <li><?php echo esc_html($t('primary_s5')); ?></li>
                 </ol>
                 <?php $thisConn = $cfg['primary']; $pfx = 'primary'; include __DIR__ . '/conn-fields.php'; ?>
             <?php else : ?>
-                <h2>جداسازی فروشگاه از وردپرس</h2>
+                <h2><?php echo esc_html($t('woo_h')); ?></h2>
                 <ol class="hamta-db-guide">
-                    <li>یک دیتابیس خالی برای فروشگاه بسازید و مشخصات را ذخیره کنید.</li>
-                    <li>در زبانه کپی داده‌ها، اول آزمایش جداسازی را بزنید.</li>
-                    <li>اگر آزمایش خوب بود، کپی جدول‌های فروشگاه را بزنید.</li>
-                    <li>تیک جداسازی را بزنید و ذخیره کنید.</li>
-                    <li>بررسی سلامت را بزنید. محصول، سفارش و صفحه اصلی باید سبز شوند.</li>
+                    <li><?php echo esc_html($t('woo_s1')); ?></li>
+                    <li><?php echo esc_html($t('woo_s2')); ?></li>
+                    <li><?php echo esc_html($t('woo_s3')); ?></li>
+                    <li><?php echo esc_html($t('woo_s4')); ?></li>
+                    <li><?php echo esc_html($t('woo_s5')); ?></li>
                 </ol>
-                <label class="hamta-db-check"><input type="checkbox" name="commerce_enabled" value="1" <?php checked(!empty($cfg['domains']['commerce']['enabled'])); ?>> جداسازی فروشگاه روشن باشد</label>
-                <label class="hamta-db-check"><input type="checkbox" name="keep_source_tables" value="1" <?php checked(!empty($cfg['split']['keep_source_tables'])); ?>> جدول‌های قبلی تا تأیید نهایی پاک نشوند</label>
-                <label class="hamta-db-check"><input type="checkbox" name="allow_cross_engine" value="1" <?php checked(!empty($cfg['split']['allow_cross_engine'])); ?>> اگر موتور فروشگاه با وردپرس فرق دارد، این را روشن کنید</label>
+                <label class="hamta-db-check"><input type="checkbox" name="commerce_enabled" value="1" <?php checked(!empty($cfg['domains']['commerce']['enabled'])); ?>> <?php echo esc_html($t('commerce_on')); ?></label>
+                <label class="hamta-db-check"><input type="checkbox" name="keep_source_tables" value="1" <?php checked(!empty($cfg['split']['keep_source_tables'])); ?>> <?php echo esc_html($t('keep_tables')); ?></label>
+                <label class="hamta-db-check"><input type="checkbox" name="allow_cross_engine" value="1" <?php checked(!empty($cfg['split']['allow_cross_engine'])); ?>> <?php echo esc_html($t('cross_engine')); ?></label>
                 <?php $thisConn = $cfg['domains']['commerce']; $pfx = 'commerce'; include __DIR__ . '/conn-fields.php'; ?>
             <?php endif; ?>
 
@@ -127,8 +145,8 @@ $last = isset($cfg['verify']['last']) ? $cfg['verify']['last'] : null;
             <?php endif; ?>
 
             <p>
-                <button type="button" class="button hamta-db-test" data-which="<?php echo $tab === 'woo' ? 'commerce' : 'primary'; ?>">تست اتصال</button>
-                <button type="submit" class="button button-primary">ذخیره</button>
+                <button type="button" class="button hamta-db-test" data-which="<?php echo $tab === 'woo' ? 'commerce' : 'primary'; ?>"><?php echo esc_html($t('test')); ?></button>
+                <button type="submit" class="button button-primary"><?php echo esc_html($t('save')); ?></button>
             </p>
             <p class="hamta-db-test-out" hidden></p>
         </form>
@@ -136,17 +154,47 @@ $last = isset($cfg['verify']['last']) ? $cfg['verify']['last'] : null;
 
     <?php if ($tab === 'migrate') : ?>
         <section class="hamta-db-card">
-            <h2>کپی داده‌ها</h2>
-            <p>اول آزمایش را بزنید. آزمایش چیزی را عوض نمی‌کند. بعد کپی واقعی را بزنید. جدول قبلی پاک نمی‌شود.</p>
+            <h2><?php echo esc_html($t('migrate_h')); ?></h2>
+            <p><?php echo esc_html($t('migrate_p')); ?></p>
             <p>
-                <button type="button" class="button hamta-db-migrate" data-mode="commerce" data-dry="1">آزمایش جداسازی فروشگاه</button>
-                <button type="button" class="button button-primary hamta-db-migrate" data-mode="commerce" data-dry="0">کپی جدول‌های فروشگاه</button>
+                <button type="button" class="button hamta-db-migrate" data-mode="commerce" data-dry="1"><?php echo esc_html($t('dry_woo')); ?></button>
+                <button type="button" class="button button-primary hamta-db-migrate" data-mode="commerce" data-dry="0"><?php echo esc_html($t('copy_woo')); ?></button>
             </p>
             <p>
-                <button type="button" class="button hamta-db-migrate" data-mode="primary" data-dry="1">آزمایش تعویض دیتابیس اصلی</button>
-                <button type="button" class="button button-primary hamta-db-migrate" data-mode="primary" data-dry="0">کپی همه داده‌ها به دیتابیس جدید</button>
+                <button type="button" class="button hamta-db-migrate" data-mode="primary" data-dry="1"><?php echo esc_html($t('dry_primary')); ?></button>
+                <button type="button" class="button button-primary hamta-db-migrate" data-mode="primary" data-dry="0"><?php echo esc_html($t('copy_primary')); ?></button>
             </p>
             <div class="hamta-db-migrate-out" hidden></div>
         </section>
+    <?php endif; ?>
+
+    <?php if ($tab === 'help') : ?>
+        <section class="hamta-db-card">
+            <h2><?php echo esc_html($t('help_h')); ?></h2>
+            <p><?php echo esc_html($t('help_lead')); ?></p>
+            <nav class="hamta-db-help-toc">
+                <?php foreach (\HamtaDbEngine\I18n::help() as $section) : ?>
+                    <a href="#hamta-help-<?php echo esc_attr($section['id']); ?>"><?php echo esc_html($section['title']); ?></a>
+                <?php endforeach; ?>
+            </nav>
+        </section>
+        <?php foreach (\HamtaDbEngine\I18n::help() as $section) : ?>
+            <section class="hamta-db-card" id="hamta-help-<?php echo esc_attr($section['id']); ?>">
+                <h2><?php echo esc_html($section['title']); ?></h2>
+                <?php foreach ($section['paras'] as $para) : ?>
+                    <p><?php echo esc_html($para); ?></p>
+                <?php endforeach; ?>
+                <?php if (!empty($section['steps'])) : ?>
+                    <ol class="hamta-db-guide">
+                        <?php foreach ($section['steps'] as $step) : ?>
+                            <li><?php echo esc_html($step); ?></li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php endif; ?>
+                <?php if (!empty($section['tab']) && $section['tab'] !== 'help') : ?>
+                    <p><a class="button" href="<?php echo esc_url(admin_url('admin.php?page=hamta-db-engine&tab=' . $section['tab'])); ?>"><?php echo esc_html($t('help_open')); ?></a></p>
+                <?php endif; ?>
+            </section>
+        <?php endforeach; ?>
     <?php endif; ?>
 </div>
