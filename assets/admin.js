@@ -72,6 +72,17 @@
     return fetch(HamtaDbEngineAdmin.ajax, { method: "POST", body: body, credentials: "same-origin" }).then(function (r) { return r.json(); });
   }
 
+  function renderVerify(box, data) {
+    if (!box || !data) return;
+    var html = '<div class="hamta-db-banner ' + (data.ok ? "is-ok" : "is-bad") + '"><strong>' +
+      (data.title || "") + "</strong><p>" + (data.summary || "") + "</p></div><ul class=\"hamta-db-steps\">";
+    (data.steps || []).forEach(function (step) {
+      html += '<li class="' + (step.ok ? "is-ok" : (step.skip ? "is-skip" : "is-bad")) + '"><strong>' + step.title + "</strong><span>" + step.detail + "</span></li>";
+    });
+    html += "</ul>";
+    box.innerHTML = html;
+  }
+
   document.querySelectorAll(".hamta-db-test").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var which = btn.getAttribute("data-which");
@@ -89,7 +100,7 @@
         password: form.querySelector('[name="' + pfx + '_password"]').value
       }).then(function (json) {
         out.hidden = false;
-        out.textContent = json.success ? ("اتصال برقرار شد — " + (json.data.info || "") + " — جدول: " + json.data.tables) : ((json.data && json.data.message) || "اتصال ناموفق");
+        out.textContent = json.success ? "اتصال برقرار شد. می‌توانید مرحله بعد را بروید." : "اتصال برقرار نشد. مشخصات را دوباره چک کنید.";
       });
     });
   });
@@ -98,14 +109,56 @@
     btn.addEventListener("click", function () {
       var out = document.querySelector(".hamta-db-migrate-out");
       out.hidden = false;
-      out.textContent = "در حال اجرا…";
+      out.textContent = "در حال انجام کار… لطفاً صبر کنید.";
       post({
         action: "hamta_db_engine_migrate",
         mode: btn.getAttribute("data-mode"),
         dry: btn.getAttribute("data-dry")
       }).then(function (json) {
-        out.textContent = JSON.stringify(json.success ? json.data : json.data, null, 2);
+        if (!json.success) {
+          out.textContent = (json.data && json.data.message) || "کار انجام نشد.";
+          return;
+        }
+        var data = json.data || {};
+        var html = "<p>" + (data.message || "") + "</p>";
+        if (data.errors && data.errors.length) {
+          html += "<p>خطاها:</p><ul>";
+          data.errors.forEach(function (err) { html += "<li>" + err + "</li>"; });
+          html += "</ul>";
+        }
+        if (data.verify) {
+          html += '<div class="hamta-db-verify-out"></div>';
+        }
+        out.innerHTML = html;
+        if (data.verify) renderVerify(out.querySelector(".hamta-db-verify-out"), data.verify);
       });
     });
   });
+
+  var verifyBtn = document.querySelector(".hamta-db-verify");
+  if (verifyBtn) {
+    verifyBtn.addEventListener("click", function () {
+      var box = document.querySelector(".hamta-db-verify-out");
+      box.innerHTML = "<p>در حال بررسی سایت…</p>";
+      post({ action: "hamta_db_engine_verify" }).then(function (json) {
+        if (!json.success) {
+          box.innerHTML = "<p>بررسی انجام نشد.</p>";
+          return;
+        }
+        renderVerify(box, json.data);
+      });
+    });
+  }
+
+  var rollbackBtn = document.querySelector(".hamta-db-rollback");
+  if (rollbackBtn) {
+    rollbackBtn.addEventListener("click", function () {
+      if (!window.confirm("سایت به دیتابیس قبلی برگردد؟ داده‌های کپی‌شده پاک نمی‌شوند.")) return;
+      post({ action: "hamta_db_engine_rollback" }).then(function (json) {
+        var box = document.querySelector(".hamta-db-verify-out");
+        var data = json.data || {};
+        box.innerHTML = '<div class="hamta-db-banner is-ok"><strong>' + (data.title || "انجام شد") + "</strong><p>" + (data.summary || "") + "</p></div>";
+      });
+    });
+  }
 })();

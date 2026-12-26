@@ -15,4 +15,13 @@
 .hamta-db-ss-list button { display: block; width: 100%; text-align: right; border: 0; background: #fff; padding: 8px 10px; cursor: pointer; }
 .hamta-db-ss-list button:hover { background: #f0f0f1; }
 .hamta-db-migrate-out, .hamta-db-test-out { background: #f6f7f7; padding: 10px; border-radius: 8px; }
+.hamta-db-guide { margin: 0 18px 16px; }
+.hamta-db-banner { padding: 14px 16px; border-radius: 10px; margin: 12px 0; }
+.hamta-db-banner.is-ok { background: #edfaef; border: 1px solid #1e8a3a; }
+.hamta-db-banner.is-bad { background: #fcf0f1; border: 1px solid #b32d2e; }
+.hamta-db-steps { list-style: none; margin: 0; padding: 0; }
+.hamta-db-steps li { padding: 10px 12px; border-radius: 8px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.hamta-db-steps li.is-ok { background: #f3faf4; }
+.hamta-db-steps li.is-bad { background: #fdf2f2; }
+.hamta-db-steps li.is-skip { background: #fcf9e8; }
 @media (max-width: 782px) { .hamta-db-grid { grid-template-columns: 1fr; } }

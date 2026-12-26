@@ -58,6 +58,10 @@ final class ConfigStore
                 'keep_source_tables'  => true,
                 'allow_cross_engine'  => false,
             ),
+            'verify'  => array(
+                'baseline' => array(),
+                'last'     => null,
+            ),
         );
     }
 
